@@ -6,8 +6,10 @@ import {
   BookOpen,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   Copy,
   Download,
@@ -126,6 +128,7 @@ export default function CollectionsView({
   const [dropdownSuppressed, setDropdownSuppressed] = useState(false);
   const [showAllSubcategories, setShowAllSubcategories] = useState(false);
   const [showQuickKeywords, setShowQuickKeywords] = useState(false);
+  const [showBulkEdit, setShowBulkEdit] = useState(false);
   const searchInputRef = useRef(null);
 
   useEffect(() => {
@@ -967,6 +970,18 @@ export default function CollectionsView({
             >
               {showArchived ? 'Show active' : 'Show archive'}
             </button>
+            {onBulkUpdate && (
+              <button
+                type="button"
+                className={`secondary-button smart-toggle-btn ${showBulkEdit || selectedIds.length > 0 ? 'active' : ''}`}
+                onClick={() => setShowBulkEdit((v) => !v)}
+                aria-expanded={showBulkEdit || selectedIds.length > 0}
+                title="Bulk edit thoughts (move category, favorite, archive)"
+              >
+                <span>✎ Bulk Edit{selectedIds.length > 0 ? ` (${selectedIds.length})` : ''}</span>
+                {showBulkEdit || selectedIds.length > 0 ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              </button>
+            )}
           </div>
         </div>
 
@@ -1000,7 +1015,7 @@ export default function CollectionsView({
         )}
       </div>
 
-      {onBulkUpdate && (
+      {onBulkUpdate && (showBulkEdit || selectedIds.length > 0) && (
         <div className="bulk-management-bar" aria-label="Bulk thought management">
           <span className="bulk-bar-label">✎ Bulk Edit:</span>
           <label className="bulk-select-label">
