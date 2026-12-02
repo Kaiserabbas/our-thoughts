@@ -823,13 +823,58 @@ export default function CollectionsView({
         </div>
       )}
 
-      {/* ── Active breadcrumb / subcategory pills ── */}
+      {/* ── Smart Subcategory Ribbon: always visible! ── */}
+      {collectionSelectedCategory === 'All' && !collectionFavoritesOnly && !collectionRecentOnly && (() => {
+        const subMap = new Map();
+        for (const t of baseFiltered) {
+          const sub = String(t.subcategory || '').trim();
+          const cat = String(t.category || '').trim();
+          if (!sub) continue;
+          const existing = subMap.get(sub);
+          if (existing) {
+            existing.count += 1;
+          } else {
+            subMap.set(sub, { sub, cat, count: 1 });
+          }
+        }
+        const activeSubs = Array.from(subMap.values()).sort((a, b) => b.count - a.count);
+        if (activeSubs.length === 0) return null;
+        return (
+          <div className="subcategory-pill-strip smart-sub-ribbon" role="group" aria-label="Quick browse subcategories">
+            <span className="subcategory-strip-label"><Tag size={12} /> ذیلی زمرہ جات:</span>
+            {activeSubs.map(({ sub, cat, count }) => (
+              <button
+                key={`${cat}-${sub}`}
+                type="button"
+                className="subcategory-pill"
+                onClick={() => {
+                  setCollectionSelectedCategory(cat || 'All');
+                  setCollectionSelectedSubcategory(sub);
+                  setCollectionFavoritesOnly(false);
+                  setCollectionRecentOnly(false);
+                }}
+                title={`${cat} › ${sub} (${count})`}
+              >
+                <span>{sub}</span>
+                <span className="subcategory-pill-count">{count}</span>
+              </button>
+            ))}
+          </div>
+        );
+      })()}
+
+      {/* ── Active breadcrumb / subcategory pills (when a main category is selected) ── */}
       {collectionSelectedCategory !== 'All' && !collectionFavoritesOnly && !collectionRecentOnly && (() => {
         const subs = getSubcategoriesForMainCategory(collectionSelectedCategory, customSubcategories);
         if (subs.length === 0) return null;
         const categoryPool = baseFiltered.filter(
           (t) => t.category === collectionSelectedCategory || t.legacyCategory === collectionSelectedCategory
         );
+        const sortedSubs = [...subs].sort((a, b) => {
+          const cntA = categoryPool.filter((t) => t.subcategory === a).length;
+          const cntB = categoryPool.filter((t) => t.subcategory === b).length;
+          return cntB - cntA;
+        });
         return (
           <div className="subcategory-pill-strip" role="group" aria-label="Filter by subcategory">
             <span className="subcategory-strip-label"><Tag size={12} /> Subcategory:</span>
@@ -840,7 +885,7 @@ export default function CollectionsView({
             >
               All <span className="subcategory-pill-count">{categoryPool.length}</span>
             </button>
-            {subs.map((sub) => {
+            {sortedSubs.map((sub) => {
               const cnt = categoryPool.filter((t) => t.subcategory === sub).length;
               return (
                 <button
