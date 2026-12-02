@@ -10398,3 +10398,53 @@ div[class*="netlify-drawer"] {
     text-overflow: unset;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   COMPACT SMART HEADER & TOOLBAR VIEW
+   ═══════════════════════════════════════════════════════════════════ */
+.collections-heading {
+  margin-bottom: 6px;
+}
+
+.collections-heading .eyebrow {
+  margin-bottom: 0;
+  font-size: 0.72rem;
+}
+
+.collections-heading h2 {
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem) !important;
+  line-height: 1.3 !important;
+  margin: 0;
+}
+
+.cat-navbar {
+  margin: 8px 0 0 !important;
+  gap: 2px;
+}
+
+.cat-nav-btn {
+  padding: 7px 10px !important;
+  font-size: 0.81rem !important;
+  gap: 5px !important;
+}
+
+.collections-toolbar {
+  margin: 8px 0 12px !important;
+  gap: 8px !important;
+}
+
+.smart-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}
+
+.smart-toggle-btn.active {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #fff;
+}

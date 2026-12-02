@@ -124,6 +124,8 @@ export default function CollectionsView({
   const [exportingId, setExportingId] = useState(null);
   const [openMenuId,  setOpenMenuId]  = useState(null);
   const [dropdownSuppressed, setDropdownSuppressed] = useState(false);
+  const [showAllSubcategories, setShowAllSubcategories] = useState(false);
+  const [showQuickKeywords, setShowQuickKeywords] = useState(false);
   const searchInputRef = useRef(null);
 
   useEffect(() => {
@@ -823,8 +825,8 @@ export default function CollectionsView({
         </div>
       )}
 
-      {/* ── Smart Subcategory Ribbon: always visible! ── */}
-      {collectionSelectedCategory === 'All' && !collectionFavoritesOnly && !collectionRecentOnly && (() => {
+      {/* ── Smart Subcategory Ribbon (toggled via smart pill when All is active) ── */}
+      {showAllSubcategories && collectionSelectedCategory === 'All' && !collectionFavoritesOnly && !collectionRecentOnly && (() => {
         const subMap = new Map();
         for (const t of baseFiltered) {
           const sub = String(t.subcategory || '').trim();
@@ -931,8 +933,28 @@ export default function CollectionsView({
             <kbd className="search-kbd-hint" title="Press Ctrl+K or / to search">Ctrl K</kbd>
           </label>
 
-          {/* Sort + Archive inline with search */}
+          {/* Sort + Archive + Smart Toggles inline with search */}
           <div className="toolbar-controls">
+            {collectionSelectedCategory === 'All' && !collectionFavoritesOnly && !collectionRecentOnly && (
+              <button
+                type="button"
+                className={`secondary-button smart-toggle-btn ${showAllSubcategories ? 'active' : ''}`}
+                onClick={() => setShowAllSubcategories((v) => !v)}
+                title="ذیلی زمرہ جات دیکھیں / چھپائیں (Browse subcategories)"
+              >
+                <Tag size={13} />
+                <span>ذیلی زمرہ جات</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className={`secondary-button smart-toggle-btn ${showQuickKeywords ? 'active' : ''}`}
+              onClick={() => setShowQuickKeywords((v) => !v)}
+              title="تجویز کردہ الفاظ دیکھیں / چھپائیں (Suggested keywords)"
+            >
+              <Sparkles size={13} />
+              <span>الفاظ</span>
+            </button>
             <select
               className="collection-sort-select"
               value={sortBy}
@@ -953,32 +975,34 @@ export default function CollectionsView({
           </div>
         </div>
 
-        {/* Quick Word Discovery Chips */}
-        <div className="search-quick-tags" role="region" aria-label="Quick search terms">
-          <span className="search-tags-label">
-            <Sparkles size={12} />
-            <span>تجویز کردہ الفاظ:</span>
-          </span>
-          <div className="search-tag-pills">
-            {suggestedKeywords.map((kw) => (
-              <button
-                key={kw}
-                type="button"
-                className={`search-tag-chip ${collectionSearchQuery.includes(kw) ? 'active' : ''}`}
-                onClick={() => {
-                  if (collectionSearchQuery === kw) {
-                    setCollectionSearchQuery('');
-                  } else {
-                    setCollectionSearchQuery(kw);
-                    if (searchInputRef.current) searchInputRef.current.focus();
-                  }
-                }}
-              >
-                {kw}
-              </button>
-            ))}
+        {/* Quick Word Discovery Chips (collapsed by default for compact view) */}
+        {showQuickKeywords && (
+          <div className="search-quick-tags" role="region" aria-label="Quick search terms">
+            <span className="search-tags-label">
+              <Sparkles size={12} />
+              <span>تجویز کردہ الفاظ:</span>
+            </span>
+            <div className="search-tag-pills">
+              {suggestedKeywords.map((kw) => (
+                <button
+                  key={kw}
+                  type="button"
+                  className={`search-tag-chip ${collectionSearchQuery.includes(kw) ? 'active' : ''}`}
+                  onClick={() => {
+                    if (collectionSearchQuery === kw) {
+                      setCollectionSearchQuery('');
+                    } else {
+                      setCollectionSearchQuery(kw);
+                      if (searchInputRef.current) searchInputRef.current.focus();
+                    }
+                  }}
+                >
+                  {kw}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {onBulkUpdate && (
