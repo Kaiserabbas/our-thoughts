@@ -1619,40 +1619,42 @@ export default function SettingsView({
                           <button type="button" className="category-rename-cancel-btn" title="Cancel" onClick={() => { setRenamingCat(null); setRenameInput(''); }}>✕</button>
                         </form>
                       ) : (
-                        <div className="category-info">
-                          <Tag size={15} />
-                          <strong className="category-name">{cat}</strong>
-                          <span className="category-post-count">
-                            {count} {count === 1 ? 'thought' : 'thoughts'}
-                          </span>
+                        <>
+                          <div className="category-card-header">
+                            <span className="category-card-title-wrap">
+                              <Tag size={15} />
+                              <strong className="category-name">{cat}</strong>
+                            </span>
+                            <span className="category-post-count">
+                              {count} {count === 1 ? 'thought' : 'thoughts'}
+                            </span>
+                          </div>
                           <div className="category-subcategory-list">
                             {getSubcategoriesForMainCategory(cat, customSubcategories)
                               .map((subcategory) => (
-                                <span key={subcategory}>{subcategory}</span>
+                                <span key={subcategory} className="category-sub-chip">{subcategory}</span>
                               ))}
                           </div>
-                        </div>
-                      )}
-                      {renamingCat !== cat && (
-                        <div className="category-action-btns">
-                          <button
-                            type="button"
-                            className="category-rename-action-btn"
-                            onClick={() => { setRenamingCat(cat); setRenameInput(cat); }}
-                            title={`Rename category ${cat}`}
-                          >
-                            ✎ Rename
-                          </button>
-                          <button
-                            type="button"
-                            className="category-delete-action-btn"
-                            onClick={() => onRequestDeleteCategory(cat, count)}
-                            disabled={isOnlyOne}
-                            title={isOnlyOne ? 'At least one category is required' : `Delete category ${cat}`}
-                          >
-                            <Trash2 size={15} /> Delete
-                          </button>
-                        </div>
+                          <div className="category-action-btns">
+                            <button
+                              type="button"
+                              className="category-rename-action-btn"
+                              onClick={() => { setRenamingCat(cat); setRenameInput(cat); }}
+                              title={`Rename category ${cat}`}
+                            >
+                              ✎ Rename
+                            </button>
+                            <button
+                              type="button"
+                              className="category-delete-action-btn"
+                              onClick={() => onRequestDeleteCategory(cat, count)}
+                              disabled={isOnlyOne}
+                              title={isOnlyOne ? 'At least one category is required' : `Delete category ${cat}`}
+                            >
+                              <Trash2 size={14} /> Delete
+                            </button>
+                          </div>
+                        </>
                       )}
                     </div>
                   );
