@@ -10525,3 +10525,111 @@ div[class*="netlify-drawer"] {
     row-gap: 10px;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   MOBILE: SECTION BELOW HEADER & ABOVE CARDS (max-width: 680px)
+   ═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 680px) {
+  .collections-heading {
+    gap: 6px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .collections-heading-left .eyebrow {
+    display: none;
+  }
+
+  .collections-heading h2 {
+    font-size: 1.28rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .collection-counts {
+    gap: 6px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .collection-counts > span,
+  .collection-random-btn {
+    padding: 4px 10px !important;
+    font-size: 0.75rem !important;
+    border-radius: 999px !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Category navbar: clean single-row touch strip without hover dropdown clutter */
+  .cat-navbar {
+    margin-top: 6px !important;
+    gap: 4px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .cat-nav-btn {
+    padding: 6px 10px !important;
+    font-size: 0.78rem !important;
+    gap: 4px !important;
+  }
+
+  .cat-nav-chevron,
+  .cat-nav-dropdown {
+    display: none !important;
+  }
+
+  /* Search + controls toolbar */
+  .collections-toolbar {
+    margin: 6px 0 10px !important;
+    gap: 8px !important;
+  }
+
+  .search-box-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .search-box {
+    height: 40px !important;
+    padding: 0 12px !important;
+    font-size: 0.88rem !important;
+    border-radius: 10px !important;
+  }
+
+  .search-kbd-hint {
+    display: none !important;
+  }
+
+  .toolbar-controls {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    gap: 6px !important;
+    width: 100% !important;
+    padding-bottom: 2px;
+  }
+
+  .toolbar-controls::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .toolbar-controls > * {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 11px !important;
+    font-size: 0.76rem !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  .collection-sort-select {
+    padding-right: 22px !important;
+  }
+}
