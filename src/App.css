@@ -10448,3 +10448,32 @@ div[class*="netlify-drawer"] {
   border-color: var(--accent-color);
   color: #fff;
 }
+
+
+/* ── Separate Category & Subcategory Pills on Thought Cards ── */
+.card-category-breadcrumb {
+  border-radius: 999px !important;
+  padding: 3px 10px !important;
+  white-space: nowrap;
+}
+
+.card-subcategory-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  background: var(--bg-surface-secondary, rgba(0, 0, 0, 0.04));
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+  line-height: 1.45;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.card-subcategory-pill:hover {
+  border-color: var(--accent-color) !important;
+  color: var(--accent-color) !important;
+  background: color-mix(in srgb, var(--accent-color) 8%, transparent);
+}

@@ -380,42 +380,37 @@ export default function CollectionsView({
               }}
               aria-label={`Select ${thought.subject || 'thought'}`}
             />
-            <span className="card-category-breadcrumb" title={`${thought.category || 'متفرق'}${thought.subcategory ? ` › ${thought.subcategory}` : ''}`}>
+            <button
+              type="button"
+              className="card-category-breadcrumb breadcrumb-link-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCollectionSelectedCategory(thought.category || 'All');
+                setCollectionSelectedSubcategory('All');
+                setCollectionFavoritesOnly(false);
+                setCollectionRecentOnly(false);
+              }}
+              title={`زمرہ دیکھیں: ${thought.category || 'متفرق'}`}
+            >
               <Tag size={11} className="breadcrumb-icon" />
+              <span>{thought.category || 'متفرق'}</span>
+            </button>
+            {thought.subcategory && (
               <button
                 type="button"
-                className="breadcrumb-main breadcrumb-link-btn"
+                className="card-subcategory-pill breadcrumb-link-btn"
                 onClick={(e) => {
                   e.stopPropagation();
                   setCollectionSelectedCategory(thought.category || 'All');
-                  setCollectionSelectedSubcategory('All');
+                  setCollectionSelectedSubcategory(thought.subcategory);
                   setCollectionFavoritesOnly(false);
                   setCollectionRecentOnly(false);
                 }}
-                title={`زمرہ دیکھیں: ${thought.category || 'متفرق'}`}
+                title={`ذیلی زمرہ دیکھیں: ${thought.subcategory}`}
               >
-                {thought.category || 'متفرق'}
+                {thought.subcategory}
               </button>
-              {thought.subcategory && (
-                <>
-                  <span className="breadcrumb-sep" aria-hidden="true">›</span>
-                  <button
-                    type="button"
-                    className="breadcrumb-sub breadcrumb-link-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setCollectionSelectedCategory(thought.category || 'All');
-                      setCollectionSelectedSubcategory(thought.subcategory);
-                      setCollectionFavoritesOnly(false);
-                      setCollectionRecentOnly(false);
-                    }}
-                    title={`ذیلی زمرہ دیکھیں: ${thought.subcategory}`}
-                  >
-                    {thought.subcategory}
-                  </button>
-                </>
-              )}
-            </span>
+            )}
             {thought.pinned && (
               <span className="card-pinned-indicator" title="Pinned thought">
                 <Pin size={11} />
