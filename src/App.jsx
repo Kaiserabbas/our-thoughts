@@ -1957,6 +1957,24 @@ export default function App() {
           </div>
         </div>
 
+        {/* ── Navigation Tabs (inside green header) ── */}
+        <div className="view-tabs" role="tablist" aria-label="Primary views">
+          <button
+            type="button"
+            className={`tab-pill ${activeView === 'home' ? 'active' : ''}`}
+            onClick={() => handleSwitchView('home')}
+          >
+            <BookOpen size={15} /> تمام افکار (Home)
+          </button>
+          <button
+            type="button"
+            className={`tab-pill ${activeView === 'similar' ? 'active' : ''}`}
+            onClick={() => handleSwitchView('similar')}
+          >
+            <Layers size={15} /> مماثل افکار (Similar Thoughts)
+          </button>
+        </div>
+
         <div className="header-actions">
           {/* Total Thoughts Count Pill */}
           <span className="status-pill academic-status-pill" title="کل محفوظ شدہ افکار">
@@ -2013,24 +2031,6 @@ export default function App() {
           </button>
         </div>
       </header>
-
-      {/* ── Navigation Tabs ── */}
-      <div className="view-tabs" role="tablist" aria-label="Primary views">
-        <button
-          type="button"
-          className={`tab-pill ${activeView === 'home' ? 'active' : ''}`}
-          onClick={() => handleSwitchView('home')}
-        >
-          <BookOpen size={16} /> تمام افکار (Home)
-        </button>
-        <button
-          type="button"
-          className={`tab-pill ${activeView === 'similar' ? 'active' : ''}`}
-          onClick={() => handleSwitchView('similar')}
-        >
-          <Layers size={16} /> مماثل افکار (Similar Thoughts)
-        </button>
-      </div>
 
       {/* ── Main View Container ── */}
       <main className="dashboard">
