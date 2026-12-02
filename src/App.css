@@ -5,7 +5,8 @@
   src:
     local('Jameel Noori Nastaleeq'),
     local('Jameel Noori Nastaleeq Regular'),
-    local('Jameel Noori Regular');
+    local('Jameel Noori Regular'),
+    url('https://cdn.jsdelivr.net/gh/tariq-abdullah/urdu-web-font-CDN/JameelNooriNastaleeq.woff') format('woff');
   font-display: swap;
 }
 
@@ -5574,7 +5575,7 @@ h1 {
     width: 100% !important;
   }
 
-  .soundplayer-play-btn {
+  .soundplayer-play-btn:not(.soundplayer-compact-play) {
     width: 100% !important;
     justify-content: center !important;
     padding: 12px 20px !important;
@@ -8916,8 +8917,8 @@ div[class*="netlify-drawer"] {
 /* ─── Card title: calligraphic ─── */
 .article-title {
   font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', Georgia, serif !important;
-  font-size: 1.35rem;
-  line-height: 1.80;
+  font-size: 1.12rem;
+  line-height: 1.95;
   font-weight: 700;
   color: var(--maab-green);
   padding: 4px 0 2px;
@@ -9024,16 +9025,16 @@ div[class*="netlify-drawer"] {
   border-radius: 16px 16px 0 0;
 }
 
-/* Reading title: big Nastaleeq + gold underline */
+/* Reading title: Nastaleeq + gold underline */
 .reading-article-title {
   font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', Georgia, serif !important;
-  font-size: 2.4rem;
-  line-height: 1.85;
+  font-size: 1.75rem;
+  line-height: 2.05;
   font-weight: 800;
   color: var(--maab-green);
   border-bottom: 3px solid var(--maab-gold);
-  padding-bottom: 14px;
-  margin-bottom: 20px;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
 }
 
 /* Reading body */
@@ -10092,15 +10093,17 @@ div[class*="netlify-drawer"] {
 }
 
 .soundplayer-compact-play {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  min-height: 36px !important;
   padding: 0 !important;
   border-radius: 999px !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  flex: 0 0 36px !important;
 }
 
 .soundplayer-compact-track {
@@ -10251,24 +10254,35 @@ div[class*="netlify-drawer"] {
   }
 
   /* Title & Body: comfortable size + generous line-height so Nastaleeq lines never overlap */
+  .article-title {
+    font-size: 1.05rem !important;
+    line-height: 2.0 !important;
+  }
+
   .reading-article-title {
-    font-size: 1.45rem !important;
-    line-height: 2.05 !important;
+    font-size: 1.3rem !important;
+    line-height: 2.15 !important;
     padding-bottom: 10px !important;
     margin: 6px 0 14px 0 !important;
   }
 
   .reading-article-body {
-    font-size: clamp(16px, calc(var(--reading-body-size, 18px) * 0.82), 20px) !important;
-    line-height: 2.55 !important;
+    font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', Georgia, serif !important;
+    font-size: clamp(15px, calc(var(--reading-body-size, 17px) * 0.8), 19px) !important;
+    line-height: 2.85 !important;
     margin: 18px 0 26px 0 !important;
     letter-spacing: 0 !important;
   }
 
   .reading-article-body p,
+  .reading-article-body div,
+  .reading-article-body span {
+    line-height: 2.85 !important;
+  }
+
+  .reading-article-body p,
   .reading-article-body div {
-    line-height: 2.55 !important;
-    margin-bottom: 1rem;
+    margin-bottom: 1.1rem;
   }
 
   /* Footer tags: clean spacing without overlapping */
