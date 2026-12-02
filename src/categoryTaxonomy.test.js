@@ -5,6 +5,7 @@ import {
   CATEGORY_TAXONOMY,
   getMainCategoryForSubcategory,
   getSubcategoriesForMainCategory,
+  normalizeThoughtCategories,
   resolveThoughtCategories,
 } from './categoryTaxonomy';
 
@@ -27,6 +28,23 @@ describe('category taxonomy', () => {
     expect(resolveThoughtCategories({ subcategory: '' })).toEqual({
       mainCategory: 'General & Miscellaneous',
       subcategory: '',
+    });
+  });
+
+  it('normalizes legacy top-level categories into main + subcategory', () => {
+    expect(normalizeThoughtCategories({ id: '1', category: 'کوفہ کے مسافر' })).toMatchObject({
+      category: 'Books',
+      subcategory: 'کوفہ کے مسافر',
+      legacyCategory: 'کوفہ کے مسافر',
+    });
+    expect(normalizeThoughtCategories({ id: '2', category: 'کتاب: چھ رکنی شوری، اصول، عوامل اور نتائج' })).toMatchObject({
+      category: 'Books',
+      subcategory: 'چھ رکنی شوری، اصول',
+    });
+    expect(normalizeThoughtCategories({ id: '3', category: 'Books', subcategory: 'کوفہ کے مسافر' })).toEqual({
+      id: '3',
+      category: 'Books',
+      subcategory: 'کوفہ کے مسافر',
     });
   });
 });

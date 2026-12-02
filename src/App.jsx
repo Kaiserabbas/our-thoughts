@@ -71,7 +71,7 @@ import {
   X,
 } from 'lucide-react';
 import { getFontFamilyCss, getCategoriesByUsage, FONT_OPTIONS } from './fontUtils';
-import { CATEGORY_TAXONOMY, getSubcategoriesForMainCategory } from './categoryTaxonomy';
+import { CATEGORY_TAXONOMY, getSubcategoriesForMainCategory, normalizeThoughtCategories } from './categoryTaxonomy';
 
 const DEFAULT_CATEGORIES = Array.isArray(initialData?.categories) && initialData.categories.length
   ? initialData.categories
@@ -288,21 +288,23 @@ function mergeThoughts(local, remote, deletedIds = []) {
   // Add remote thoughts first (unless deleted)
   (remote || []).forEach((thought) => {
     if (thought && thought.id && !deletedSet.has(thought.id)) {
-      map.set(thought.id, { ...thought, author: thought.author || 'Qaisar' });
+      const normalized = normalizeThoughtCategories(thought);
+      map.set(thought.id, { ...normalized, author: normalized.author || 'Qaisar' });
     }
   });
 
   // Merge local thoughts
   (local || []).forEach((thought) => {
     if (thought && thought.id && !deletedSet.has(thought.id)) {
+      const normalized = normalizeThoughtCategories(thought);
       const existing = map.get(thought.id);
       if (!existing) {
-        map.set(thought.id, { ...thought, author: thought.author || 'Qaisar' });
+        map.set(thought.id, { ...normalized, author: normalized.author || 'Qaisar' });
       } else {
-        const localTime = Number(thought.updatedAt || thought.createdAt || thought.timestamp || 0);
+        const localTime = Number(normalized.updatedAt || normalized.createdAt || normalized.timestamp || 0);
         const existingTime = Number(existing.updatedAt || existing.createdAt || existing.timestamp || 0);
         if (localTime >= existingTime) {
-          map.set(thought.id, { ...thought, author: thought.author || existing.author || 'Qaisar' });
+          map.set(thought.id, { ...normalized, author: normalized.author || existing.author || 'Qaisar' });
         }
       }
     }
@@ -539,19 +541,19 @@ export default function App() {
   const [connectedDevices, setConnectedDevices] = useState([]);
 
   const [thoughts, setThoughts] = useState(() => {
-    const defaultList = (Array.isArray(initialData?.thoughts) ? initialData.thoughts : []).map((t) => ({
-      ...t,
-      author: t.author || 'Qaisar',
-    }));
+    const defaultList = (Array.isArray(initialData?.thoughts) ? initialData.thoughts : []).map((t) => {
+      const normalized = normalizeThoughtCategories(t);
+      return {
+        ...normalized,
+        author: normalized.author || 'Qaisar',
+      };
+    });
     if (typeof window === 'undefined') return defaultList;
     try {
       const saved = localStorage.getItem('cached_thoughts');
       const parsed = JSON.parse(saved || 'null');
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return mergeThoughts(parsed, defaultList).map((t) => ({
-          ...t,
-          author: t.author || 'Qaisar',
-        }));
+        return mergeThoughts(parsed, defaultList);
       }
       return defaultList;
     } catch {
@@ -1279,10 +1281,15 @@ export default function App() {
         }
 
         // Only upload (POST) when pushing local mutations, initializing a new vault,
-        // or when local cache has unpushed additions/edits. Pure read-only polls skip POST.
+        // healing legacy un-normalized categories in remoteVault, or when local has unpushed changes.
         const remoteMap = new Map((remoteVault.thoughts || []).map((t) => [t.id, t]));
         const deletedSet = new Set(combinedDeleted);
-        const hasLocalUnpushed = Boolean(options.hasLocalChanges) || (
+        const remoteNeedsNormalization = (remoteVault.thoughts || []).some((t) => {
+          if (!t?.id || deletedSet.has(t.id)) return false;
+          const n = normalizeThoughtCategories(t);
+          return n.category !== t.category || n.subcategory !== t.subcategory;
+        });
+        const hasLocalUnpushed = Boolean(options.hasLocalChanges) || remoteNeedsNormalization || (
           !options.pullOnly &&
           currentThoughts.some((t) => {
             if (!t?.id || deletedSet.has(t.id)) return false;

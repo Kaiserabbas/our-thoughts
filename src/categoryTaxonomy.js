@@ -83,3 +83,38 @@ export function resolveThoughtCategories(thought) {
     subcategory: subcategory || '',
   };
 }
+
+const MAIN_CATEGORY_SET = new Set(CATEGORY_TAXONOMY.map((c) => c.name));
+
+const LEGACY_SUBCATEGORY_ALIASES = {
+  'کتاب: چھ رکنی شوری، اصول، عوامل اور نتائج': 'چھ رکنی شوری، اصول',
+  'چھ رکنی شوری، اصول، عوامل اور نتائج': 'چھ رکنی شوری، اصول',
+};
+
+/**
+ * Normalizes thoughts that still carry legacy top-level category names
+ * (e.g. "کوفہ کے مسافر", "Poetry", "Religious Poetry") into the 8-category
+ * main/subcategory hierarchy.
+ */
+export function normalizeThoughtCategories(thought) {
+  if (!thought || typeof thought !== 'object') return thought;
+  const rawCategory = String(thought.category || '').trim();
+  const rawSubcategory = String(thought.subcategory || '').trim();
+  const aliasedSub = LEGACY_SUBCATEGORY_ALIASES[rawSubcategory] || rawSubcategory;
+
+  if (MAIN_CATEGORY_SET.has(rawCategory)) {
+    if (aliasedSub !== rawSubcategory) {
+      return { ...thought, subcategory: aliasedSub };
+    }
+    return thought;
+  }
+
+  const effectiveSub = aliasedSub || LEGACY_SUBCATEGORY_ALIASES[rawCategory] || rawCategory;
+  const mainCategory = getMainCategoryForSubcategory(effectiveSub);
+  return {
+    ...thought,
+    legacyCategory: thought.legacyCategory || rawCategory || null,
+    category: mainCategory,
+    subcategory: effectiveSub,
+  };
+}
