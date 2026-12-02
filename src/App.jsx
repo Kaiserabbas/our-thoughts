@@ -1965,19 +1965,16 @@ export default function App() {
             <span>افکار</span>
           </span>
 
-          {/* 1-Click Cloud Sync Status & Refresh Button */}
+          {/* 1-Click Cloud Sync Status & Refresh Button (Icon-only) */}
           <button
             type="button"
-            className={`action-button topbar-sync-btn ${isSyncing ? 'syncing' : status === 'Sync Error' ? 'error' : ''}`}
+            className={`action-button icon-only-btn topbar-sync-btn ${isSyncing ? 'syncing' : status === 'Sync Error' ? 'error' : ''}`}
             onClick={handleRefreshMemory}
             disabled={isSyncing}
             title={`ہم آہنگی: ${status} — تازہ کرنے کے لیے کلک کریں (Click to sync now)`}
             aria-label="Sync thoughts across devices"
           >
-            <RotateCw size={15} className={isSyncing ? 'spin' : ''} />
-            <span className="topbar-sync-label">
-              {isSyncing ? 'Syncing…' : status === 'Sync Error' ? 'Retry Sync' : !navigator.onLine ? 'Offline' : 'Synced'}
-            </span>
+            <RotateCw size={16} className={isSyncing ? 'spin' : ''} />
           </button>
 
           {/* Quick Session Lock Button (Visible when unlocked) */}
