@@ -103,6 +103,8 @@ export default function CollectionsView({
   setCollectionRecentOnly,
   collectionSelectedSubcategory = 'All',
   setCollectionSelectedSubcategory,
+  collectionSelectedAuthor = 'All',
+  setCollectionSelectedAuthor,
   formatDate,
   summarizeText,
   setSelectedThought,
@@ -121,6 +123,7 @@ export default function CollectionsView({
   const [copiedId,    setCopiedId]    = useState(null);
   const [exportingId, setExportingId] = useState(null);
   const [openMenuId,  setOpenMenuId]  = useState(null);
+  const [dropdownSuppressed, setDropdownSuppressed] = useState(false);
   const searchInputRef = useRef(null);
 
   useEffect(() => {
@@ -215,22 +218,32 @@ export default function CollectionsView({
   const nowTs = Date.now();
 
   // Robust multi-word search with diacritic-tolerant matching across subject, body, category, and author
-  const filteredThoughts = [...thoughts].filter((thought) => {
-    const cleanDesc = (thought.description || '').replace(/<[^>]*>/g, ' ');
-    const haystack = normalizeUrduText(
-      `${thought.subject || ''} ${cleanDesc} ${thought.category || ''} ${thought.subcategory || ''} ${Array.isArray(thought.tags) ? thought.tags.join(' ') : ''} ${thought.author || ''}`
-    );
-    const matchesQuery =
-      normalizedWords.length === 0 ||
-      normalizedWords.every((word) => haystack.includes(word));
-    const matchesFavorite = !collectionFavoritesOnly || thought.favorite;
-    const matchesRecent =
-      !collectionRecentOnly || nowTs - getThoughtTime(thought) <= RECENT_WINDOW_MS;
+  // Base filter (before category & subcategory) so navbar and subcategory counts remain accurate
+  const baseFiltered = [...thoughts]
+    .filter((thought) => {
+      const cleanDesc = (thought.description || '').replace(/<[^>]*>/g, ' ');
+      const haystack = normalizeUrduText(
+        `${thought.subject || ''} ${cleanDesc} ${thought.category || ''} ${thought.subcategory || ''} ${Array.isArray(thought.tags) ? thought.tags.join(' ') : ''} ${thought.author || ''}`
+      );
+      const matchesQuery =
+        normalizedWords.length === 0 ||
+        normalizedWords.every((word) => haystack.includes(word));
+      const matchesFavorite = !collectionFavoritesOnly || thought.favorite;
+      const matchesRecent =
+        !collectionRecentOnly || nowTs - getThoughtTime(thought) <= RECENT_WINDOW_MS;
+      const matchesAuthor =
+        collectionSelectedAuthor === 'All' ||
+        (thought.author || '').trim() === collectionSelectedAuthor;
+      const matchesArchive = showArchived ? thought.archived : !thought.archived;
+      return matchesQuery && matchesFavorite && matchesRecent && matchesAuthor && matchesArchive;
+    })
+    .sort((left, right) => getThoughtTime(right) - getThoughtTime(left));
+
+  const filteredThoughts = baseFiltered.filter((thought) => {
     const matchesSubcategory =
       collectionSelectedSubcategory === 'All' ||
       thought.subcategory === collectionSelectedSubcategory;
-    const matchesArchive = showArchived ? thought.archived : !thought.archived;
-    return matchesQuery && matchesFavorite && matchesRecent && matchesSubcategory && matchesArchive;
+    return matchesSubcategory;
   });
 
   // Apply category filter — match on thought.category OR fall back to legacy category name
@@ -248,15 +261,12 @@ export default function CollectionsView({
     return getThoughtTime(right) - getThoughtTime(left);
   });
 
-  // baseFiltered kept for counts/back-compat (newest first)
-  const baseFiltered = [...filteredThoughts].sort(
-    (left, right) => getThoughtTime(right) - getThoughtTime(left)
-  );
-
-  // Count thoughts per category
+  // Count thoughts per category (computed before subcategory filter so other categories don't zero out)
   const categoryCounts = {};
   for (const cat of categories) {
-    categoryCounts[cat] = baseFiltered.filter((t) => t.category === cat).length;
+    categoryCounts[cat] = baseFiltered.filter(
+      (t) => t.category === cat || t.legacyCategory === cat
+    ).length;
   }
   const favoritesCount = baseFiltered.filter((t) => t.favorite).length;
   const recentCount = thoughts.filter((t) => nowTs - getThoughtTime(t) <= RECENT_WINDOW_MS).length;
@@ -370,11 +380,37 @@ export default function CollectionsView({
             />
             <span className="card-category-breadcrumb" title={`${thought.category || 'متفرق'}${thought.subcategory ? ` › ${thought.subcategory}` : ''}`}>
               <Tag size={11} className="breadcrumb-icon" />
-              <span className="breadcrumb-main">{thought.category || 'متفرق'}</span>
+              <button
+                type="button"
+                className="breadcrumb-main breadcrumb-link-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCollectionSelectedCategory(thought.category || 'All');
+                  setCollectionSelectedSubcategory('All');
+                  setCollectionFavoritesOnly(false);
+                  setCollectionRecentOnly(false);
+                }}
+                title={`زمرہ دیکھیں: ${thought.category || 'متفرق'}`}
+              >
+                {thought.category || 'متفرق'}
+              </button>
               {thought.subcategory && (
                 <>
                   <span className="breadcrumb-sep" aria-hidden="true">›</span>
-                  <span className="breadcrumb-sub">{thought.subcategory}</span>
+                  <button
+                    type="button"
+                    className="breadcrumb-sub breadcrumb-link-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCollectionSelectedCategory(thought.category || 'All');
+                      setCollectionSelectedSubcategory(thought.subcategory);
+                      setCollectionFavoritesOnly(false);
+                      setCollectionRecentOnly(false);
+                    }}
+                    title={`ذیلی زمرہ دیکھیں: ${thought.subcategory}`}
+                  >
+                    {thought.subcategory}
+                  </button>
                 </>
               )}
             </span>
@@ -565,10 +601,20 @@ export default function CollectionsView({
         <div className="card-bottom-row">
           <div className="card-bottom-left card-meta-line">
             {thought.author && (
-              <span className="card-meta-author" title="مصنف / قلم کار">
+              <button
+                type="button"
+                className="card-meta-author card-meta-author-link"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (setCollectionSelectedAuthor) {
+                    setCollectionSelectedAuthor(thought.author.trim());
+                  }
+                }}
+                title={`مصنف کے تمام افکار دیکھیں: ${thought.author}`}
+              >
                 <User size={12} />
                 <span>{highlightMatches(thought.author, trimmedQuery)}</span>
-              </span>
+              </button>
             )}
             <span className="card-meta-dot" aria-hidden="true">·</span>
             <span className="article-meta">
@@ -660,11 +706,17 @@ export default function CollectionsView({
             subCounts[s] = thoughts.filter((t) => t.category === catName && t.subcategory === s && (!showArchived ? !t.archived : t.archived)).length;
           }
           return (
-            <div key={catName} className="cat-nav-item cat-nav-has-sub">
+            <div
+              key={catName}
+              className={`cat-nav-item cat-nav-has-sub${dropdownSuppressed ? ' dropdown-suppressed' : ''}`}
+              onMouseLeave={() => setDropdownSuppressed(false)}
+            >
               <button
                 type="button"
                 className={`cat-nav-btn${isActive ? ' active' : ''}${catCount === 0 ? ' cat-nav-empty' : ''}`}
-                onClick={() => {
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setDropdownSuppressed(true);
                   setCollectionSelectedCategory(catName);
                   setCollectionFavoritesOnly(false);
                   setCollectionRecentOnly(false);
@@ -688,7 +740,9 @@ export default function CollectionsView({
                     type="button"
                     role="menuitem"
                     className={`cat-dropdown-item${isActive && collectionSelectedSubcategory === 'All' ? ' active' : ''}`}
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      setDropdownSuppressed(true);
                       setCollectionSelectedCategory(catName);
                       setCollectionFavoritesOnly(false);
                       setCollectionRecentOnly(false);
@@ -704,7 +758,9 @@ export default function CollectionsView({
                       type="button"
                       role="menuitem"
                       className={`cat-dropdown-item${isActive && collectionSelectedSubcategory === sub ? ' active' : ''}`}
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        setDropdownSuppressed(true);
                         setCollectionSelectedCategory(catName);
                         setCollectionFavoritesOnly(false);
                         setCollectionRecentOnly(false);
@@ -748,10 +804,32 @@ export default function CollectionsView({
         </div>
       </nav>
 
+      {/* ── Active author filter chip ── */}
+      {collectionSelectedAuthor && collectionSelectedAuthor !== 'All' && (
+        <div className="subcategory-pill-strip author-filter-strip" role="region" aria-label="Active author filter">
+          <span className="subcategory-strip-label"><User size={12} /> قلم کار (Author):</span>
+          <span className="subcategory-pill active">
+            {collectionSelectedAuthor}
+            <button
+              type="button"
+              className="author-filter-clear"
+              onClick={() => setCollectionSelectedAuthor && setCollectionSelectedAuthor('All')}
+              title="مصنف فلٹر ہٹائیں (Clear author filter)"
+              aria-label="Clear author filter"
+            >
+              <X size={12} />
+            </button>
+          </span>
+        </div>
+      )}
+
       {/* ── Active breadcrumb / subcategory pills ── */}
       {collectionSelectedCategory !== 'All' && !collectionFavoritesOnly && !collectionRecentOnly && (() => {
         const subs = getSubcategoriesForMainCategory(collectionSelectedCategory, customSubcategories);
         if (subs.length === 0) return null;
+        const categoryPool = baseFiltered.filter(
+          (t) => t.category === collectionSelectedCategory || t.legacyCategory === collectionSelectedCategory
+        );
         return (
           <div className="subcategory-pill-strip" role="group" aria-label="Filter by subcategory">
             <span className="subcategory-strip-label"><Tag size={12} /> Subcategory:</span>
@@ -760,10 +838,10 @@ export default function CollectionsView({
               className={`subcategory-pill ${collectionSelectedSubcategory === 'All' ? 'active' : ''}`}
               onClick={() => setCollectionSelectedSubcategory('All')}
             >
-              All <span className="subcategory-pill-count">{visibleThoughts.length}</span>
+              All <span className="subcategory-pill-count">{categoryPool.length}</span>
             </button>
             {subs.map((sub) => {
-              const cnt = visibleThoughts.filter((t) => t.subcategory === sub).length;
+              const cnt = categoryPool.filter((t) => t.subcategory === sub).length;
               return (
                 <button
                   key={sub}
@@ -1021,12 +1099,18 @@ export default function CollectionsView({
             {visibleThoughts.map((thought) => renderThoughtCard(thought))}
           </div>
         </section>
-      ) : collectionSelectedCategory !== 'All' || collectionFavoritesOnly || collectionRecentOnly ? (
-        /* ── Single category or favorites: flat grid, ALL thoughts ── */
+      ) : collectionSelectedCategory !== 'All' || collectionFavoritesOnly || collectionRecentOnly || (collectionSelectedAuthor && collectionSelectedAuthor !== 'All') ? (
+        /* ── Single category, author, or favorites: flat grid, ALL thoughts ── */
         <section className="single-category-view">
           <div className="section-title-row">
             <h2>
-              {collectionRecentOnly ? '🕐 Recent Thoughts' : collectionFavoritesOnly ? '★ Favorites' : collectionSelectedCategory}
+              {collectionRecentOnly
+                ? '🕐 Recent Thoughts'
+                : collectionFavoritesOnly
+                ? '★ Favorites'
+                : collectionSelectedCategory !== 'All'
+                ? collectionSelectedCategory
+                : `✍ ${collectionSelectedAuthor}`}
             </h2>
             <span>{visibleThoughts.length} {visibleThoughts.length === 1 ? 'thought' : 'thoughts'}</span>
           </div>
@@ -1044,7 +1128,20 @@ export default function CollectionsView({
             return (
               <section key={group.category} className="collection-section">
                 <div className="collection-title-row">
-                  <h2>{group.category}</h2>
+                  <h2>
+                    <button
+                      type="button"
+                      className="collection-section-title-link"
+                      onClick={() => {
+                        setCollectionSelectedCategory(group.category);
+                        setCollectionSelectedSubcategory('All');
+                        setCollectionFavoritesOnly(false);
+                        setCollectionRecentOnly(false);
+                      }}
+                    >
+                      {group.category}
+                    </button>
+                  </h2>
                   <span>
                     {group.items.length} {group.items.length === 1 ? 'thought' : 'thoughts'}
                   </span>

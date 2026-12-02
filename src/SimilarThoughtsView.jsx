@@ -149,6 +149,8 @@ export default function SimilarThoughtsView({
   onListenThought,
   activeSpeakingThoughtId,
   isLoadingAudio,
+  onNavigateCategory,
+  onNavigateAuthor,
 }) {
   const [selectedSeedId, setSelectedSeedId] = useState(() => thoughts[0]?.id || null);
   const [activeStrandId, setActiveStrandId] = useState(null);
@@ -274,10 +276,18 @@ export default function SimilarThoughtsView({
                       <CalendarDays size={13} /> {formatDate(thought.entryDate || thought.createdAt)}
                     </span>
                     {thought.author && (
-                      <span className="card-author-badge" title="مصنف / قلم کار">
+                      <button
+                        type="button"
+                        className="card-author-badge card-meta-author-link"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (onNavigateAuthor) onNavigateAuthor(thought.author);
+                        }}
+                        title={`مصنف کے تمام افکار دیکھیں: ${thought.author}`}
+                      >
                         <User size={11} />
                         <span>{thought.author}</span>
-                      </span>
+                      </button>
                     )}
                   </div>
                   <div className="card-quick-actions">
@@ -310,9 +320,17 @@ export default function SimilarThoughtsView({
                 </strong>
                 <p className="article-excerpt">{summarizeText(thought.description, 160)}</p>
                 <div className="card-bottom-row">
-                  <span className="article-category-badge">
+                  <button
+                    type="button"
+                    className="article-category-badge breadcrumb-link-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onNavigateCategory) onNavigateCategory(thought.category || 'All', 'All');
+                    }}
+                    title={`زمرہ دیکھیں: ${thought.category}`}
+                  >
                     <Tag size={11} /> {thought.category}
-                  </span>
+                  </button>
                   <span className="article-open">
                     مطالعہ کریں <ChevronLeft size={14} />
                   </span>
@@ -465,9 +483,17 @@ export default function SimilarThoughtsView({
                     )}
 
                     <div className="card-bottom-row">
-                      <span className="article-category-badge">
+                      <button
+                        type="button"
+                        className="article-category-badge breadcrumb-link-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (onNavigateCategory) onNavigateCategory(thought.category || 'All', 'All');
+                        }}
+                        title={`زمرہ دیکھیں: ${thought.category}`}
+                      >
                         <Tag size={11} /> {thought.category}
-                      </span>
+                      </button>
                       <div className="card-quick-actions">
                         <button
                           type="button"

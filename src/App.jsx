@@ -616,6 +616,7 @@ export default function App() {
   const [collectionFavoritesOnly, setCollectionFavoritesOnly] = useState(false);
   const [collectionRecentOnly, setCollectionRecentOnly] = useState(false);
   const [collectionSelectedSubcategory, setCollectionSelectedSubcategory] = useState('All');
+  const [collectionSelectedAuthor, setCollectionSelectedAuthor] = useState('All');
   const [activeView, setActiveView] = useState('home');
   const [status, setStatus] = useState(() => {
     if (typeof window !== 'undefined' && CloudVaultService.isConnected()) {
@@ -633,9 +634,9 @@ export default function App() {
   // ── Password Protection State (OrganizedThoughts) ──
   const [rememberPassword, setRememberPassword] = useState(() => {
     try {
-      return localStorage.getItem('thought_organizer_remember_password') === 'true';
+      return localStorage.getItem('thought_organizer_remember_password') !== 'false';
     } catch {
-      return false;
+      return true;
     }
   });
   const [isUnlocked, setIsUnlocked] = useState(() => {
@@ -769,6 +770,62 @@ export default function App() {
     handleSwitchView('home');
   }, [closeSelectedThought, handleSwitchView]);
 
+  const handleNavigateToCategory = useCallback((category, subcategory = 'All') => {
+    ttsStop();
+    setShowTranslated(false);
+    setTranslatedThought(null);
+    setActiveSpeakingThoughtId(null);
+    setInReadingSearchOpen(false);
+    setInReadingSearchQuery('');
+    setCollectionSelectedCategory(category || 'All');
+    setCollectionSelectedSubcategory(subcategory || 'All');
+    setCollectionSelectedAuthor('All');
+    setCollectionFavoritesOnly(false);
+    setCollectionRecentOnly(false);
+    setCollectionSearchQuery('');
+    setSelectedThought(null);
+    setIsEditingThought(false);
+    navigateTo('');
+  }, [ttsStop, navigateTo]);
+
+  const handleNavigateToAuthor = useCallback((author) => {
+    if (!author) return;
+    ttsStop();
+    setShowTranslated(false);
+    setTranslatedThought(null);
+    setActiveSpeakingThoughtId(null);
+    setInReadingSearchOpen(false);
+    setInReadingSearchQuery('');
+    setCollectionSelectedCategory('All');
+    setCollectionSelectedSubcategory('All');
+    setCollectionSelectedAuthor(author.trim());
+    setCollectionFavoritesOnly(false);
+    setCollectionRecentOnly(false);
+    setCollectionSearchQuery('');
+    setSelectedThought(null);
+    setIsEditingThought(false);
+    navigateTo('');
+  }, [ttsStop, navigateTo]);
+
+  const handleNavigateToTag = useCallback((tag) => {
+    if (!tag) return;
+    ttsStop();
+    setShowTranslated(false);
+    setTranslatedThought(null);
+    setActiveSpeakingThoughtId(null);
+    setInReadingSearchOpen(false);
+    setInReadingSearchQuery('');
+    setCollectionSelectedCategory('All');
+    setCollectionSelectedSubcategory('All');
+    setCollectionSelectedAuthor('All');
+    setCollectionFavoritesOnly(false);
+    setCollectionRecentOnly(false);
+    setCollectionSearchQuery(tag);
+    setSelectedThought(null);
+    setIsEditingThought(false);
+    navigateTo('');
+  }, [ttsStop, navigateTo]);
+
   const addSubjectFieldRef = useRef(null);
   const addSubjectInputRef = useRef(null);
   const prevActiveViewRef = useRef(activeView);
@@ -859,12 +916,18 @@ export default function App() {
     }
   };
 
-  const handleCancelPassword = () => {
+  const handleCancelPassword = useCallback(() => {
     setPasswordModalOpen(false);
     setPasswordInput('');
     setPasswordError('');
     setPendingTargetView(null);
-  };
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash;
+      if (h === '#/settings' || h === '#/add') {
+        navigateTo('', true);
+      }
+    }
+  }, [navigateTo]);
 
   const handleLockSession = () => {
     setIsUnlocked(false);
@@ -1211,16 +1274,37 @@ export default function App() {
         setThoughts(finalThoughts);
         setCategories(finalCategories);
         setCustomSubcategories(finalCustomSubcategories);
+        if (Array.isArray(remoteVault.devices)) {
+          setConnectedDevices(remoteVault.devices);
+        }
 
-        const result = await CloudVaultService.uploadSnapshot({
-          thoughts: finalThoughts,
-          categories: finalCategories,
-          customSubcategories: finalCustomSubcategories,
-          deletedThoughtIds: combinedDeleted,
-          devices: remoteVault.devices || [],
-          bannedDeviceIds: remoteVault.bannedDeviceIds || [],
-        });
-        if (result?.devices) setConnectedDevices(result.devices);
+        // Only upload (POST) when pushing local mutations, initializing a new vault,
+        // or when local cache has unpushed additions/edits. Pure read-only polls skip POST.
+        const remoteMap = new Map((remoteVault.thoughts || []).map((t) => [t.id, t]));
+        const deletedSet = new Set(combinedDeleted);
+        const hasLocalUnpushed = Boolean(options.hasLocalChanges) || (
+          !options.pullOnly &&
+          currentThoughts.some((t) => {
+            if (!t?.id || deletedSet.has(t.id)) return false;
+            const remoteMatch = remoteMap.get(t.id);
+            if (!remoteMatch) return true;
+            const localTime = Number(t.updatedAt || t.createdAt || t.timestamp || 0);
+            const remoteTime = Number(remoteMatch.updatedAt || remoteMatch.createdAt || remoteMatch.timestamp || 0);
+            return localTime > remoteTime;
+          })
+        );
+
+        if (directPush || remoteVault.isNew || hasLocalUnpushed) {
+          const result = await CloudVaultService.uploadSnapshot({
+            thoughts: finalThoughts,
+            categories: finalCategories,
+            customSubcategories: finalCustomSubcategories,
+            deletedThoughtIds: combinedDeleted,
+            devices: remoteVault.devices || [],
+            bannedDeviceIds: remoteVault.bannedDeviceIds || [],
+          });
+          if (result?.devices) setConnectedDevices(result.devices);
+        }
       }
 
       setStatus('Synced across devices');
@@ -1247,25 +1331,25 @@ export default function App() {
 
   const syncWithDrive = performSync;
 
-  // Auto-sync on startup if connected
+  // Auto-sync on startup if connected (read-only pull so viewers never spam POST)
   useEffect(() => {
     if (deviceConnected && navigator.onLine) {
-      performSync(thoughts, categories);
+      performSync(thoughts, categories, { pullOnly: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deviceConnected]);
 
-  // Real-time synchronization when switching devices/tabs
+  // Real-time synchronization when switching devices/tabs (read-only pull every 15s when visible)
   useEffect(() => {
     const handleWindowFocus = () => {
       if (deviceConnected && navigator.onLine && !isSyncingRef.current) {
-        performSync(thoughts, categories);
+        performSync(thoughts, categories, { pullOnly: true });
       }
     };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible' && deviceConnected && navigator.onLine && !isSyncingRef.current) {
-        performSync(thoughts, categories);
+        performSync(thoughts, categories, { pullOnly: true });
       }
     };
 
@@ -1273,10 +1357,10 @@ export default function App() {
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     const interval = window.setInterval(() => {
-      if (deviceConnected && navigator.onLine && !isSyncingRef.current) {
-        performSync(thoughts, categories);
+      if (document.visibilityState === 'visible' && deviceConnected && navigator.onLine && !isSyncingRef.current) {
+        performSync(thoughts, categories, { pullOnly: true });
       }
-    }, 45000);
+    }, 15000);
 
     return () => {
       window.removeEventListener('focus', handleWindowFocus);
@@ -1317,17 +1401,23 @@ export default function App() {
 
   // Modal keyboard dismiss
   useEffect(() => {
-    if (!selectedThought) return undefined;
+    if (!selectedThought && !passwordModalOpen) return undefined;
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
-        closeSelectedThought();
+        if (passwordModalOpen) {
+          handleCancelPassword();
+          return;
+        }
+        if (selectedThought) {
+          closeSelectedThought();
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedThought, closeSelectedThought]);
+  }, [selectedThought, passwordModalOpen, closeSelectedThought, handleCancelPassword]);
 
   const prevSelectedThoughtIdRef = useRef(null);
 
@@ -1481,14 +1571,21 @@ export default function App() {
 
     const updatedThoughts = [nextThought, ...thoughts];
     setThoughts(updatedThoughts);
+    try {
+      localStorage.setItem('cached_thoughts', JSON.stringify(updatedThoughts));
+    } catch {}
     setFormData(makeBlankForm(sortedCategories));
     setActiveView('home');
     navigateTo('');
-    setStatus('Saved Locally');
-    showPasteToast(`✓ فکر "${nextThought.subject}" کامیابی سے شامل کر لیا گیا! (Thought added successfully)`);
 
-    if (deviceConnected) {
-      await syncWithDrive(updatedThoughts, categories, { directPush: true });
+    if (deviceConnected && navigator.onLine) {
+      setStatus('Syncing...');
+      showPasteToast(`✓ "${nextThought.subject}" محفوظ — تمام آلات پر ہم آہنگ ہو رہا ہے...`);
+      await syncWithDrive(updatedThoughts, categories, { directPush: true, hasLocalChanges: true });
+      showPasteToast(`✓ "${nextThought.subject}" محفوظ اور تمام آلات پر ہم آہنگ ہو گیا! (Synced to all devices)`);
+    } else {
+      setStatus('Saved Locally');
+      showPasteToast(`✓ فکر "${nextThought.subject}" مقامی طور پر محفوظ ہو گیا! (Saved locally)`);
     }
   };
 
@@ -1857,6 +1954,21 @@ export default function App() {
             <span className="pill-bold">{thoughts.length}</span>
             <span>افکار</span>
           </span>
+
+          {/* 1-Click Cloud Sync Status & Refresh Button */}
+          <button
+            type="button"
+            className={`action-button topbar-sync-btn ${isSyncing ? 'syncing' : status === 'Sync Error' ? 'error' : ''}`}
+            onClick={handleRefreshMemory}
+            disabled={isSyncing}
+            title={`ہم آہنگی: ${status} — تازہ کرنے کے لیے کلک کریں (Click to sync now)`}
+            aria-label="Sync thoughts across devices"
+          >
+            <RotateCw size={15} className={isSyncing ? 'spin' : ''} />
+            <span className="topbar-sync-label">
+              {isSyncing ? 'Syncing…' : status === 'Sync Error' ? 'Retry Sync' : !navigator.onLine ? 'Offline' : 'Synced'}
+            </span>
+          </button>
 
           {/* Quick Session Lock Button (Visible when unlocked) */}
           {isUnlocked && (
@@ -2546,20 +2658,35 @@ export default function App() {
                 {/* Academic Metadata & Reader Controls */}
                 <div className="reading-meta-bar">
                   <div className="reading-meta-left">
-                    <span className="reading-category-pill">
+                    <button
+                      type="button"
+                      className="reading-category-pill reading-nav-link-pill"
+                      onClick={() => handleNavigateToCategory(selectedThought.category || 'All', 'All')}
+                      title={`زمرہ دیکھیں: ${selectedThought.category || 'متفرق افکار'}`}
+                    >
                       <Tag size={13} />
-                      {selectedThought.category || 'متفرق افکار'}
-                    </span>
+                      <span>{selectedThought.category || 'متفرق افکار'}</span>
+                    </button>
                     {selectedThought.subcategory && (
-                      <span className="reading-category-pill reading-subcategory-pill">
-                        {selectedThought.subcategory}
-                      </span>
+                      <button
+                        type="button"
+                        className="reading-category-pill reading-subcategory-pill reading-nav-link-pill"
+                        onClick={() => handleNavigateToCategory(selectedThought.category || 'All', selectedThought.subcategory)}
+                        title={`ذیلی زمرہ دیکھیں: ${selectedThought.subcategory}`}
+                      >
+                        <span>{selectedThought.subcategory}</span>
+                      </button>
                     )}
                     {selectedThought.author && (
-                      <span className="reading-author-pill" title="قلم کار">
+                      <button
+                        type="button"
+                        className="reading-author-pill reading-nav-link-pill"
+                        onClick={() => handleNavigateToAuthor(selectedThought.author)}
+                        title={`مصنف کے تمام افکار دیکھیں: ${selectedThought.author}`}
+                      >
                         <User size={13} />
                         <span>قلم: {selectedThought.author}</span>
-                      </span>
+                      </button>
                     )}
                     <span className="reading-date-pill">
                       <CalendarDays size={13} />
@@ -2677,18 +2804,33 @@ export default function App() {
                 {/* Article Footnotes & Quick Navigation */}
                 <footer className="reading-page-footer">
                   <div className="reading-footer-tags">
-                    <span className="footer-tag-item">
+                    <button
+                      type="button"
+                      className="footer-tag-item footer-tag-link"
+                      onClick={() => handleNavigateToCategory(selectedThought.category || 'All', 'All')}
+                      title={`زمرہ دیکھیں: ${selectedThought.category || 'متفرق'}`}
+                    >
                       <strong>موضوع:</strong> {selectedThought.category || 'متفرق'}
-                    </span>
+                    </button>
                     {selectedThought.subcategory && (
-                      <span className="footer-tag-item">
+                      <button
+                        type="button"
+                        className="footer-tag-item footer-tag-link"
+                        onClick={() => handleNavigateToCategory(selectedThought.category || 'All', selectedThought.subcategory)}
+                        title={`ذیلی زمرہ دیکھیں: ${selectedThought.subcategory}`}
+                      >
                         <strong>ذیلی:</strong> {selectedThought.subcategory}
-                      </span>
+                      </button>
                     )}
                     {selectedThought.author && (
-                      <span className="footer-tag-item">
+                      <button
+                        type="button"
+                        className="footer-tag-item footer-tag-link"
+                        onClick={() => handleNavigateToAuthor(selectedThought.author)}
+                        title={`مصنف کے تمام افکار دیکھیں: ${selectedThought.author}`}
+                      >
                         <strong>قلم کار:</strong> {selectedThought.author}
-                      </span>
+                      </button>
                     )}
                     {selectedThought.fontFamily && (
                       <span className="footer-tag-item">
@@ -2696,14 +2838,38 @@ export default function App() {
                       </span>
                     )}
                     {selectedThought.favorite && (
-                      <span className="footer-tag-item favorite-badge">
+                      <button
+                        type="button"
+                        className="footer-tag-item favorite-badge footer-tag-link"
+                        onClick={() => {
+                          ttsStop();
+                          setSelectedThought(null);
+                          setIsEditingThought(false);
+                          setCollectionSelectedCategory('All');
+                          setCollectionSelectedSubcategory('All');
+                          setCollectionSelectedAuthor('All');
+                          setCollectionFavoritesOnly(true);
+                          setCollectionRecentOnly(false);
+                          setCollectionSearchQuery('');
+                          navigateTo('');
+                        }}
+                        title="تمام پسندیدہ افکار دیکھیں"
+                      >
                         <Star size={13} className="filled" /> پسندیدہ
-                      </span>
+                      </button>
                     )}
                     {Array.isArray(selectedThought.tags) && selectedThought.tags.length > 0 && (
                       <span className="footer-tag-item footer-tags-list">
                         {selectedThought.tags.map((tag) => (
-                          <span key={tag} className="reading-tag-pill">#{tag}</span>
+                          <button
+                            key={tag}
+                            type="button"
+                            className="reading-tag-pill reading-tag-link"
+                            onClick={() => handleNavigateToTag(tag)}
+                            title={`ٹیگ تلاش کریں: #${tag}`}
+                          >
+                            #{tag}
+                          </button>
                         ))}
                       </span>
                     )}
@@ -2782,13 +2948,15 @@ export default function App() {
             setCollectionRecentOnly={setCollectionRecentOnly}
             collectionSelectedSubcategory={collectionSelectedSubcategory}
             setCollectionSelectedSubcategory={setCollectionSelectedSubcategory}
+            collectionSelectedAuthor={collectionSelectedAuthor}
+            setCollectionSelectedAuthor={setCollectionSelectedAuthor}
             formatDate={formatDate}
             summarizeText={summarizeText}
             setSelectedThought={handleSelectThought}
             toggleFavorite={toggleFavorite}
             togglePinned={togglePinned}
             toggleArchived={toggleArchived}
-            onBulkUpdate={bulkUpdateThoughts}
+            onBulkUpdate={isUnlocked ? bulkUpdateThoughts : null}
             onRequestDeleteThought={requestDeleteThought}
             onAddThought={() => requestProtectedView('add')}
             onCopyThought={handleCopyThought}
@@ -2811,6 +2979,8 @@ export default function App() {
             onListenThought={handleQuickListenThought}
             activeSpeakingThoughtId={activeSpeakingThoughtId}
             isLoadingAudio={isLoadingAudio}
+            onNavigateCategory={handleNavigateToCategory}
+            onNavigateAuthor={handleNavigateToAuthor}
           />
         )}
 
