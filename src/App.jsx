@@ -692,7 +692,10 @@ export default function App() {
   const [inReadingSearchOpen, setInReadingSearchOpen] = useState(false);
   const [inReadingSearchQuery, setInReadingSearchQuery] = useState('');
   const [readingFontSize, setReadingFontSize] = useState(() => {
-    return parseInt(localStorage.getItem('reading_font_size') || '22', 10);
+    const saved = localStorage.getItem('reading_font_size');
+    if (saved) return parseInt(saved, 10);
+    if (typeof window !== 'undefined' && window.innerWidth <= 680) return 18;
+    return 22;
   });
 
   const handleAdjustFontSize = (delta) => {
@@ -2788,8 +2791,8 @@ export default function App() {
                   className="reading-article-body"
                   dir="auto"
                   style={{
-                    fontSize: `${readingFontSize}px`,
-                    lineHeight: 2.45,
+                    '--reading-body-size': `${readingFontSize}px`,
+                    fontSize: `var(--reading-body-size, ${readingFontSize}px)`,
                     textAlign: selectedThought.descriptionAlign || 'right',
                     color: selectedThought.textColor || undefined,
                     fontWeight: selectedThought.isBold ? '700' : undefined,

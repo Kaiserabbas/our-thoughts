@@ -14,6 +14,8 @@ import {
   Download,
   Sparkles,
   Loader2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { getOrGenerateSpiritualSpeech, hasGeminiApiKey } from './geminiService';
 import { triggerDownload } from './audioExporter';
@@ -42,6 +44,7 @@ export default function PostSoundPlayer({
   const [playbackSpeed, setPlaybackSpeed] = useState(defaultRate || 1.0);
   const [isMuted, setIsMuted] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [showDetails, setShowDetails] = useState(false);
 
   const audioRef = useRef(null);
   const progressContainerRef = useRef(null);
@@ -300,19 +303,136 @@ export default function PostSoundPlayer({
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <div className="post-soundplayer-container">
-      {/* SoundPlayer Header */}
-      <div className="soundplayer-header">
-        <div className="soundplayer-title-row">
-          <div className="soundplayer-brand">
-            <span className="brand-icon-gemini">
-              <Sparkles size={16} />
-            </span>
-            <strong className="brand-name">Google Gemini Voice</strong>
-            <span className="voice-tag">Charon · Spiritual Male</span>
+    <div className={`post-soundplayer-container compact ${showDetails ? 'expanded' : ''}`}>
+      {/* Compact Primary Bar: Play Button + Scrubber + Time + Dropdown Toggle */}
+      <div className="soundplayer-compact-bar">
+        <button
+          type="button"
+          className={`soundplayer-play-btn soundplayer-compact-play ${isPlaying ? 'playing' : ''} ${isLoading ? 'loading' : ''}`}
+          onClick={handleTogglePlay}
+          disabled={isLoading || !thoughtText}
+          title={isPlaying ? 'Pause voice playback' : 'Play in Google Gemini spiritual voice'}
+          aria-label={isPlaying ? 'Pause' : 'Play'}
+        >
+          {isLoading ? (
+            <Loader2 size={16} className="spin-icon" />
+          ) : isPlaying ? (
+            <Pause size={16} />
+          ) : (
+            <Play size={16} style={{ marginLeft: 2 }} />
+          )}
+        </button>
+
+        <div className="soundplayer-compact-track">
+          <div
+            ref={progressContainerRef}
+            className="soundplayer-progress-bar"
+            onClick={handleSeek}
+            role="slider"
+            aria-valuemin="0"
+            aria-valuemax={duration || 100}
+            aria-valuenow={currentTime}
+            tabIndex={0}
+            title="Click to seek position"
+          >
+            <div
+              className="soundplayer-progress-fill"
+              style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
+            />
+            <div
+              className="soundplayer-progress-thumb"
+              style={{ left: `${Math.min(100, Math.max(0, progressPercent))}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="track-time-display compact-time">
+          <span className="time-current">{formatTime(currentTime)}</span>
+          <span className="time-divider">/</span>
+          <span className="time-total">{formatTime(duration)}</span>
+        </div>
+
+        <button
+          type="button"
+          className={`soundplayer-details-toggle ${showDetails ? 'open' : ''}`}
+          onClick={() => setShowDetails((prev) => !prev)}
+          aria-expanded={showDetails}
+          title={showDetails ? 'Hide audio controls' : 'More audio controls & voice info'}
+          aria-label={showDetails ? 'Hide audio controls' : 'More audio controls'}
+        >
+          {showDetails ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </button>
+      </div>
+
+      {/* Expandable Dropdown Details & Controls */}
+      {showDetails && (
+        <div className="soundplayer-dropdown-panel">
+          <div className="soundplayer-title-row">
+            <div className="soundplayer-brand">
+              <span className="brand-icon-gemini">
+                <Sparkles size={14} />
+              </span>
+              <strong className="brand-name">Google Gemini Voice</strong>
+              <span className="voice-tag">Charon</span>
+            </div>
+
+            <div className={`soundplayer-soundwave ${isPlaying ? 'active' : ''}`}>
+              <span className="sw-bar b1" />
+              <span className="sw-bar b2" />
+              <span className="sw-bar b3" />
+              <span className="sw-bar b4" />
+              <span className="sw-bar b5" />
+              <span className="sw-bar b6" />
+            </div>
           </div>
 
-          <div className="soundplayer-header-actions">
+          <div className="soundplayer-secondary-row">
+            <button
+              type="button"
+              className="soundplayer-ctrl-btn sec-btn"
+              onClick={() => handleSkipSeconds(-5)}
+              disabled={!duration || currentTime <= 0}
+              title="Rewind 5 seconds"
+              aria-label="Rewind 5 seconds"
+            >
+              <RotateCcw size={14} />
+              <span className="btn-label-sub">5s</span>
+            </button>
+
+            <button
+              type="button"
+              className="soundplayer-ctrl-btn sec-btn"
+              onClick={() => handleSkipSeconds(5)}
+              disabled={!duration || currentTime >= duration}
+              title="Forward 5 seconds"
+              aria-label="Forward 5 seconds"
+            >
+              <RotateCw size={14} />
+              <span className="btn-label-sub">5s</span>
+            </button>
+
+            {(isPlaying || currentTime > 0) && (
+              <button
+                type="button"
+                className="soundplayer-ctrl-btn sec-btn"
+                onClick={handleStop}
+                title="Stop and reset to start"
+                aria-label="Stop playback"
+              >
+                <Square size={13} />
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="soundplayer-ctrl-btn sec-btn"
+              onClick={handleToggleMute}
+              title={isMuted ? 'Unmute' : 'Mute'}
+              aria-label={isMuted ? 'Unmute' : 'Mute'}
+            >
+              {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+            </button>
+
             <button
               type="button"
               className="soundplayer-action-icon"
@@ -323,152 +443,28 @@ export default function PostSoundPlayer({
             >
               <Download size={14} />
             </button>
+
+            <div className="soundplayer-speed-group" role="radiogroup" aria-label="Playback speed">
+              {[
+                { label: '0.75x', val: 0.75 },
+                { label: '1x', val: 1.0 },
+                { label: '1.25x', val: 1.25 },
+                { label: '1.5x', val: 1.5 },
+              ].map((s) => (
+                <button
+                  key={s.val}
+                  type="button"
+                  className={`speed-chip ${Math.abs(playbackSpeed - s.val) < 0.05 ? 'active' : ''}`}
+                  onClick={() => handleSpeedChange(s.val)}
+                  title={`${s.label} speed`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Scrubber & Track Time Row */}
-      <div className="soundplayer-timeline-box">
-        {/* Scrubber Progress Bar */}
-        <div
-          ref={progressContainerRef}
-          className="soundplayer-progress-bar"
-          onClick={handleSeek}
-          role="slider"
-          aria-valuemin="0"
-          aria-valuemax={duration || 100}
-          aria-valuenow={currentTime}
-          tabIndex={0}
-          title="Click to seek position"
-        >
-          <div
-            className="soundplayer-progress-fill"
-            style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
-          />
-          <div
-            className="soundplayer-progress-thumb"
-            style={{ left: `${Math.min(100, Math.max(0, progressPercent))}%` }}
-          />
-        </div>
-
-        {/* Track Time Display */}
-        <div className="soundplayer-time-row">
-          <div className="track-time-display">
-            <span className="time-current">{formatTime(currentTime)}</span>
-            <span className="time-divider">/</span>
-            <span className="time-total">{formatTime(duration)}</span>
-          </div>
-
-          {/* Equalizer Soundwave Animation */}
-          <div className={`soundplayer-soundwave ${isPlaying ? 'active' : ''}`}>
-            <span className="sw-bar b1" />
-            <span className="sw-bar b2" />
-            <span className="sw-bar b3" />
-            <span className="sw-bar b4" />
-            <span className="sw-bar b5" />
-            <span className="sw-bar b6" />
-            <span className="sw-bar b7" />
-            <span className="sw-bar b8" />
-          </div>
-        </div>
-      </div>
-
-      {/* Main Controls Row */}
-      <div className="soundplayer-controls-row">
-        {/* Center: Play / Pause Big Button */}
-        <button
-          type="button"
-          className={`soundplayer-play-btn ${isPlaying ? 'playing' : ''} ${isLoading ? 'loading' : ''}`}
-          onClick={handleTogglePlay}
-          disabled={isLoading || !thoughtText}
-          title={isPlaying ? 'Pause voice playback' : 'Play in Google Gemini spiritual voice'}
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-        >
-          {isLoading ? (
-            <Loader2 size={18} className="spin-icon" />
-          ) : isPlaying ? (
-            <Pause size={18} />
-          ) : (
-            <Play size={18} style={{ marginLeft: 2 }} />
-          )}
-          <span className="play-btn-text">
-            {isLoading ? 'Generating Audio...' : isPlaying ? 'Pause Voice' : 'Play Voice'}
-          </span>
-        </button>
-
-        {/* Secondary Controls Group */}
-        <div className="soundplayer-secondary-row">
-          {/* Left: Skip back 5s */}
-          <button
-            type="button"
-            className="soundplayer-ctrl-btn sec-btn"
-            onClick={() => handleSkipSeconds(-5)}
-            disabled={!duration || currentTime <= 0}
-            title="Rewind 5 seconds"
-            aria-label="Rewind 5 seconds"
-          >
-            <RotateCcw size={15} />
-            <span className="btn-label-sub">5s</span>
-          </button>
-
-          {/* Skip forward 5s */}
-          <button
-            type="button"
-            className="soundplayer-ctrl-btn sec-btn"
-            onClick={() => handleSkipSeconds(5)}
-            disabled={!duration || currentTime >= duration}
-            title="Forward 5 seconds"
-            aria-label="Forward 5 seconds"
-          >
-            <RotateCw size={15} />
-            <span className="btn-label-sub">5s</span>
-          </button>
-
-          {/* Stop button (visible while playing or paused mid-track) */}
-          {(isPlaying || currentTime > 0) && (
-            <button
-              type="button"
-              className="soundplayer-ctrl-btn sec-btn"
-              onClick={handleStop}
-              title="Stop and reset to start"
-              aria-label="Stop playback"
-            >
-              <Square size={14} />
-            </button>
-          )}
-
-          {/* Mute button */}
-          <button
-            type="button"
-            className="soundplayer-ctrl-btn sec-btn"
-            onClick={handleToggleMute}
-            title={isMuted ? 'Unmute' : 'Mute'}
-            aria-label={isMuted ? 'Unmute' : 'Mute'}
-          >
-            {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-          </button>
-
-          {/* Speed Selector Pills */}
-          <div className="soundplayer-speed-group" role="radiogroup" aria-label="Playback speed">
-            {[
-              { label: '0.75x', val: 0.75 },
-              { label: '1x', val: 1.0 },
-              { label: '1.25x', val: 1.25 },
-              { label: '1.5x', val: 1.5 },
-            ].map((s) => (
-              <button
-                key={s.val}
-                type="button"
-                className={`speed-chip ${Math.abs(playbackSpeed - s.val) < 0.05 ? 'active' : ''}`}
-                onClick={() => handleSpeedChange(s.val)}
-                title={`${s.label} speed`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Error / Alert notice if any */}
       {errorMessage && (
